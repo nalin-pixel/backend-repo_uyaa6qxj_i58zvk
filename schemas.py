@@ -1,48 +1,87 @@
 """
-Database Schemas
+Database Schemas for Luxury Car Showroom
 
-Define your MongoDB collection schemas here using Pydantic models.
-These schemas are used for data validation in your application.
-
-Each Pydantic model represents a collection in your database.
-Model name is converted to lowercase for the collection name:
-- User -> "user" collection
-- Product -> "product" collection
-- BlogPost -> "blogs" collection
+Each Pydantic model represents a MongoDB collection (collection name = class name lowercased).
+These are used by the built-in database helper and also exposed at /schema for tooling.
 """
+from typing import List, Optional
+from pydantic import BaseModel, Field, EmailStr
+from datetime import datetime
 
-from pydantic import BaseModel, Field
-from typing import Optional
-
-# Example schemas (replace with your own):
 
 class User(BaseModel):
-    """
-    Users collection schema
-    Collection name: "user" (lowercase of class name)
-    """
     name: str = Field(..., description="Full name")
-    email: str = Field(..., description="Email address")
-    address: str = Field(..., description="Address")
-    age: Optional[int] = Field(None, ge=0, le=120, description="Age in years")
-    is_active: bool = Field(True, description="Whether user is active")
+    email: EmailStr = Field(..., description="Email address")
+    password_hash: str = Field(..., description="Hashed password")
+    role: str = Field("user", description="Role: user or admin")
+    phone: Optional[str] = Field(None, description="Phone number")
+    avatar_url: Optional[str] = Field(None, description="Avatar image URL")
+    is_active: bool = Field(True, description="Is the account active")
 
-class Product(BaseModel):
-    """
-    Products collection schema
-    Collection name: "product" (lowercase of class name)
-    """
-    title: str = Field(..., description="Product title")
-    description: Optional[str] = Field(None, description="Product description")
-    price: float = Field(..., ge=0, description="Price in dollars")
-    category: str = Field(..., description="Product category")
-    in_stock: bool = Field(True, description="Whether product is in stock")
 
-# Add your own schemas here:
-# --------------------------------------------------
+class Session(BaseModel):
+    user_id: str = Field(..., description="User ID")
+    token: str = Field(..., description="Session token")
+    created_at: Optional[datetime] = None
 
-# Note: The Flames database viewer will automatically:
-# 1. Read these schemas from GET /schema endpoint
-# 2. Use them for document validation when creating/editing
-# 3. Handle all database operations (CRUD) directly
-# 4. You don't need to create any database endpoints!
+
+class Car(BaseModel):
+    brand: str
+    model: str
+    year: int
+    price: float
+    km: Optional[int] = Field(None, description="Kilometers driven")
+    condition: str = Field("used", description="new or used")
+    images: List[str] = Field(default_factory=list)
+    description: Optional[str] = None
+    featured: bool = False
+    status: str = Field("available", description="available, sold, pending")
+
+
+class SellSubmission(BaseModel):
+    user_id: Optional[str] = None
+    name: str
+    email: EmailStr
+    phone: Optional[str] = None
+    car_details: str
+    price: Optional[float] = None
+    images: List[str] = Field(default_factory=list)
+    status: str = Field("pending", description="pending, approved, rejected")
+
+
+class Part(BaseModel):
+    title: str
+    brand: Optional[str] = None
+    category: str
+    price: float
+    stock: int = 0
+    images: List[str] = Field(default_factory=list)
+    description: Optional[str] = None
+
+
+class Order(BaseModel):
+    user_id: str
+    items: List[dict] = Field(..., description="Cart items with type and id")
+    amount: float
+    status: str = Field("processing")
+
+
+class Wishlist(BaseModel):
+    user_id: str
+    item_type: str = Field(..., description="car or part")
+    item_id: str
+
+
+class Inquiry(BaseModel):
+    name: str
+    email: EmailStr
+    phone: Optional[str] = None
+    subject: Optional[str] = None
+    message: str
+
+
+class Message(BaseModel):
+    user_id: Optional[str] = None
+    subject: str
+    content: str
+
